@@ -25,29 +25,3 @@ smart-attendance/
 └── README.md
 ```
 
-## Quickstart
-
-```bash
-python -m venv .venv
-# Linux / macOS:
-source .venv/bin/activate
-# Windows PowerShell:
-# .\.venv\Scripts\Activate.ps1
-
-pip install -r requirements.txt
-python app.py
-```
-
-By default (with MySQL environment variables unset), the service initializes a local SQLite database (`attendance.db`) and runs on `http://127.0.0.1:5000`.
-
-## API Reference
-
-- **`POST /auth/login`**: Authenticates faculty email/password and returns a Bearer JWT (`access_token`).
-- **`POST /attendance/mark`** *(Bearer JWT required)*: Verifies the submitted face image (`image` file upload or `image_base64`) against the enrolled student's LBPH signature, checks O(1) duplicate attendance for `(student_id, class_window, date)`, and inserts into `attendance_logs`.
-- **`GET /attendance/report`** *(Bearer JWT required)*: Returns paginated attendance logs joined with student and faculty metadata (filterable by `date`, `class_window`, and `student_id`).
-
-## Running Tests
-
-```bash
-pytest -v
-```
