@@ -1,31 +1,53 @@
 # Smart Face Recognition & Automated Attendance System
 
-An automated real-time attendance pipeline and REST API built with Python, OpenCV, Flask, and MySQL featuring JWT authentication, O(1) duplicate prevention, and PyTest validation.
-
-## Tech Stack
-- **Language:** Python 3.10+
-- **Computer Vision:** OpenCV (`opencv-python`)
-- **Backend & Security:** Flask, REST APIs, JWT (`PyJWT`)
-- **Database & Testing:** MySQL, PyTest
+A lightweight, modular REST API for biometric attendance tracking built with **Python**, **OpenCV (`cv2`)**, **Flask**, **MySQL** (`mysql-connector-python` with automatic **SQLite** fallback), **PyJWT**, and **pytest**.
 
 ## Key Features
-- **Real-Time Face Detection & Verification:** Uses OpenCV Haar Cascades / LBPH recognizer in Python to detect and verify student faces from webcam frames or image inputs.
-- **Normalized MySQL Schema & Duplicate Prevention:** Stores `students`, `faculty`, and `attendance_logs` in normalized tables and uses Python `set` lookups alongside SQL constraints to prevent duplicate attendance entries within the same class window.
-- **JWT-Protected REST APIs:** Secures faculty login and attendance endpoints using JSON Web Tokens (`PyJWT`).
-- **Automated API Testing:** Comprehensive `PyTest` suite validating JWT authorization, attendance logging, and duplicate-entry edge cases.
+
+- **OpenCV Biometric Pipeline (`vision/face_detector.py`)**: Detects frontal faces with OpenCV's built-in Haar Cascade (`haarcascade_frontalface_default.xml`) and performs spatial LBPH + grayscale histogram verification without external model downloads.
+- **Normalized Schema & O(1) Duplicate Guard (`database.py`)**: Relational schema (`students`, `faculty`, `attendance_logs`) with MySQL/SQLite dual support and an in-memory Python `set` of `(student_id, class_window, date)` tuples for O(1) duplicate attendance prevention.
+- **JWT-Secured REST API (`app.py`)**: `POST /auth/login`, `POST /attendance/mark` (supports JSON base64 or `multipart/form-data` image upload), and `GET /attendance/report` secured with HS256 `PyJWT` middleware.
 
 ## Project Structure
+
 ```text
-Smart-Attendance-Backend-API/
-├── app.py                  # Flask REST API with JWT authentication
+smart-attendance/
+├── app.py                      # Flask app factory, PyJWT middleware, REST endpoints
+├── database.py                 # Normalized MySQL/SQLite schema & O(1) deduplication set
 ├── vision/
-│   └── face_detector.py    # OpenCV face detection & verification pipeline
-├── database.py             # Normalized MySQL schema (students, faculty, logs)
+│   ├── __init__.py
+│   └── face_detector.py        # Haar Cascade face detection + spatial LBPH matching
 ├── tests/
-│   └── test_api.py         # PyTest suite for endpoints & edge cases
+│   └── test_api.py             # pytest suite for auth, vision, O(1) dedup, & reports
 ├── requirements.txt
-└── .env.example
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
+## Quickstart
+
+```bash
+python -m venv .venv
+# Linux / macOS:
+source .venv/bin/activate
+# Windows PowerShell:
+# .\.venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
 python app.py
+```
+
+By default (with MySQL environment variables unset), the service initializes a local SQLite database (`attendance.db`) and runs on `http://127.0.0.1:5000`.
+
+## API Reference
+
+- **`POST /auth/login`**: Authenticates faculty email/password and returns a Bearer JWT (`access_token`).
+- **`POST /attendance/mark`** *(Bearer JWT required)*: Verifies the submitted face image (`image` file upload or `image_base64`) against the enrolled student's LBPH signature, checks O(1) duplicate attendance for `(student_id, class_window, date)`, and inserts into `attendance_logs`.
+- **`GET /attendance/report`** *(Bearer JWT required)*: Returns paginated attendance logs joined with student and faculty metadata (filterable by `date`, `class_window`, and `student_id`).
+
+## Running Tests
+
+```bash
+pytest -v
 ```
